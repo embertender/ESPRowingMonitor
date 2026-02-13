@@ -14,7 +14,7 @@
 #define IS_RGB false
 
 // Hardware settings
-#define SENSOR_PIN_NUMBER GPIO_NUM_13
+#define SENSOR_PIN_NUMBER GPIO_NUM_14
 #define SENSOR_ON_SWITCH_PIN_NUMBER GPIO_NUM_NC // Use GPIO_NUM_NC if no sensor switch is available
 #define WAKEUP_SENSOR_PIN_NUMBER GPIO_NUM_NC    // Use GPIO_NUM_NC if no separate wakeup pin is available
 
