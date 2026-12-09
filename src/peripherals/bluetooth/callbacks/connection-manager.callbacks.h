@@ -1,7 +1,5 @@
 #pragma once
 
-#include "NimBLEDevice.h"
-
 #include "./connection-manager.callbacks.interface.h"
 
 class ConnectionManagerCallbacks final : public IConnectionManagerCallbacks

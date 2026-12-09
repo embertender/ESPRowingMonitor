@@ -1,13 +1,17 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)
+// IWYU pragma: no_include <format>
+// IWYU pragma: no_include <string>
+#include <functional>
 #include <vector>
 
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_container_properties.hpp"
 #include "fakeit.hpp"
 
 #include "../include/Arduino.h"
 #include "../include/NimBLEDevice.h"
 
+#include "../../../src/peripherals/bluetooth/ble-metrics.model.h"
 #include "../../../src/peripherals/bluetooth/ble-services/base-metrics.service.interface.h"
 #include "../../../src/peripherals/bluetooth/ble-services/battery.service.interface.h"
 #include "../../../src/peripherals/bluetooth/ble-services/device-info.service.interface.h"
@@ -15,8 +19,9 @@
 #include "../../../src/peripherals/bluetooth/ble-services/ota.service.interface.h"
 #include "../../../src/peripherals/bluetooth/ble-services/settings.service.interface.h"
 #include "../../../src/peripherals/bluetooth/bluetooth.controller.h"
+#include "../../../src/peripherals/bluetooth/callbacks/connection-manager.callbacks.interface.h"
+#include "../../../src/rower/stroke.model.h"
 #include "../../../src/utils/EEPROM/EEPROM.service.interface.h"
-#include "../../../src/utils/configuration.h"
 #include "../../../src/utils/enums.h"
 #include "../../../src/utils/ota-updater/ota-updater.service.interface.h"
 
@@ -59,8 +64,6 @@ TEST_CASE("BluetoothController", "[callbacks]")
     Fake(Method(mockNimBLEServer, init));
     Fake(Method(mockNimBLEServer, setPower));
     Fake(Method(mockNimBLEServer, start));
-
-    Fake(Method(mockNimBLEService, start));
 
     Fake(Method(mockNimBLEAdvertising, start));
     Fake(Method(mockNimBLEAdvertising, setAppearance));
@@ -319,7 +322,7 @@ TEST_CASE("BluetoothController", "[callbacks]")
             }
 
             REQUIRE_THAT(resultDeltaTimes, Catch::Matchers::SizeIs(1));
-            REQUIRE_THAT(resultDeltaTimes[0], Catch::Matchers::SizeIs(i));
+            REQUIRE_THAT(resultDeltaTimes.front(), Catch::Matchers::SizeIs(i));
         }
 
         SECTION("reset lastDeltaTimesBroadcastTime after flushing deltaTimes via bluetooth")
@@ -337,4 +340,3 @@ TEST_CASE("BluetoothController", "[callbacks]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while)

@@ -1,22 +1,30 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)
+
 #include <array>
 #include <bit>
+#include <cmath>
+#include <functional>
+#include <initializer_list>
+#include <string>
+#include <type_traits>
 #include <utility>
 
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
 
 #include "../include/Arduino.h"
+#include "../include/ArduinoLog.h"
 #include "../include/NimBLEDevice.h"
 
 #include "../include/globals.h"
 
-#include "../../../src/peripherals/bluetooth//ble-services/settings.service.interface.h"
+#include "../../../src/peripherals/bluetooth/ble-services/settings.service.interface.h"
+#include "../../../src/peripherals/bluetooth/ble.enums.h"
 #include "../../../src/peripherals/bluetooth/callbacks/control-point.callbacks.h"
-#include "../../../src/peripherals/sd-card/sd-card.service.interface.h"
 #include "../../../src/utils/EEPROM/EEPROM.service.interface.h"
+#include "../../../src/utils/configuration.h"
 #include "../../../src/utils/enums.h"
-#include "../../../src/utils/ota-updater/ota-updater.service.interface.h"
+#include "../../../src/utils/macros.h"
+#include "../../../src/utils/settings.model.h"
 
 using namespace fakeit;
 
@@ -45,6 +53,7 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
     When(Method(mockEEPROMService, validateSensorSignalSettings)).AlwaysReturn(true);
     When(Method(mockEEPROMService, validateDragFactorSettings)).AlwaysReturn(true);
     When(Method(mockEEPROMService, validateStrokePhaseDetectionSettings)).AlwaysReturn(true);
+    When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::CscService});
 
     Fake(Method(mockSettingsBleService, broadcastSettings));
     Fake(Method(mockSettingsBleService, broadcastStrokeDetectionSettings));
@@ -71,14 +80,102 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
 
     SECTION("when unkown OpCode is sent")
     {
-        SECTION("and BleServiceFlag is not FtmsService indicate UnsupportedOpCode")
+        SECTION("and RequestControl OpCode is sent in FTMS mode should indicate ControlNotPermitted")
+        {
+            const auto ftmsStatusOpCode = std::to_underlying(SettingsOpCodes::RequestControlFtms);
+
+            std::array<unsigned char, 3U> controlNotPermittedResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
+                static_cast<unsigned char>(ftmsStatusOpCode),
+                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+            };
+
+            When(Method(mockControlPointCharacteristic, getValue)).Return({ftmsStatusOpCode});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::FtmsService});
+
+            controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
+
+            Verify(Method(mockControlPointCharacteristic, getValue)).Once();
+            Verify(Method(mockControlPointCharacteristic, indicate)).Once();
+            Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
+                       .Using(Eq(controlNotPermittedResponse)))
+                .Once();
+        }
+
+        SECTION("and Reset OpCode is sent in FTMS mode should indicate ControlNotPermitted")
+        {
+            const auto ftmsResetOpCode = std::to_underlying(SettingsOpCodes::SetCumulativeValue);
+
+            std::array<unsigned char, 3U> controlNotPermittedResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
+                static_cast<unsigned char>(ftmsResetOpCode),
+                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+            };
+
+            When(Method(mockControlPointCharacteristic, getValue)).Return({ftmsResetOpCode});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::FtmsService});
+
+            controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
+
+            Verify(Method(mockControlPointCharacteristic, getValue)).Once();
+            Verify(Method(mockControlPointCharacteristic, indicate)).Once();
+            Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
+                       .Using(Eq(controlNotPermittedResponse)))
+                .Once();
+        }
+
+        SECTION("and StartOrResume OpCode is sent in FTMS mode should indicate ControlNotPermitted")
+        {
+            const auto ftmsStartOrResumeOpCode = std::to_underlying(SettingsOpCodes::RequestChainLength);
+
+            std::array<unsigned char, 3U> controlNotPermittedResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
+                static_cast<unsigned char>(ftmsStartOrResumeOpCode),
+                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+            };
+
+            When(Method(mockControlPointCharacteristic, getValue)).Return({ftmsStartOrResumeOpCode});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::FtmsService});
+
+            controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
+
+            Verify(Method(mockControlPointCharacteristic, getValue)).Once();
+            Verify(Method(mockControlPointCharacteristic, indicate)).Once();
+            Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
+                       .Using(Eq(controlNotPermittedResponse)))
+                .Once();
+        }
+
+        SECTION("and StopOrPause OpCode is sent in FTMS mode should indicate ControlNotPermitted")
+        {
+            const auto ftmsStopOrPauseOpCode = std::to_underlying(SettingsOpCodes::SetChainWeight);
+
+            std::array<unsigned char, 3U> controlNotPermittedResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
+                static_cast<unsigned char>(ftmsStopOrPauseOpCode),
+                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+            };
+
+            When(Method(mockControlPointCharacteristic, getValue)).Return({ftmsStopOrPauseOpCode});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::FtmsService});
+
+            controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
+
+            Verify(Method(mockControlPointCharacteristic, getValue)).Once();
+            Verify(Method(mockControlPointCharacteristic, indicate)).Once();
+            Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
+                       .Using(Eq(controlNotPermittedResponse)))
+                .Once();
+        }
+
+        SECTION("and OpCode is outside FTMS range in FTMS mode should indicate UnsupportedOpCode")
         {
             const auto unsupportedOpCode = 60;
 
             std::array<unsigned char, 3U> unsupportedOperationFtmsResponse = {
                 std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
                 static_cast<unsigned char>(unsupportedOpCode),
-                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
             };
 
             When(Method(mockControlPointCharacteristic, getValue)).Return({unsupportedOpCode});
@@ -93,25 +190,47 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
                 .Once();
         }
 
-        SECTION("and BleServiceFlag is FtmsService indicate ControlNotPermitted")
+        SECTION("and BleService is not FTMS should indicate UnsupportedOpCode")
         {
             const auto unsupportedOpCode = 60;
 
-            std::array<unsigned char, 3U> unsupportedOperationFtmsResponse = {
-                std::to_underlying(SettingsOpCodes::ResponseCodeFtms),
+            std::array<unsigned char, 3U> unsupportedOperationResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCode),
                 static_cast<unsigned char>(unsupportedOpCode),
-                std::to_underlying(ResponseOpCodes::ControlNotPermitted),
+                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
             };
 
             When(Method(mockControlPointCharacteristic, getValue)).Return({unsupportedOpCode});
-            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::FtmsService});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::CscService});
 
             controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
 
             Verify(Method(mockControlPointCharacteristic, getValue)).Once();
             Verify(Method(mockControlPointCharacteristic, indicate)).Once();
             Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
-                       .Using(Eq(unsupportedOperationFtmsResponse)))
+                       .Using(Eq(unsupportedOperationResponse)))
+                .Once();
+        }
+
+        SECTION("and FTMS-range opcode sent in non-FTMS mode should indicate UnsupportedOpCode")
+        {
+            const auto ftmsStartResumeOpCode = std::to_underlying(SettingsOpCodes::RequestChainLength);
+
+            std::array<unsigned char, 3U> unsupportedOperationResponse = {
+                std::to_underlying(SettingsOpCodes::ResponseCode),
+                static_cast<unsigned char>(ftmsStartResumeOpCode),
+                std::to_underlying(ResponseOpCodes::UnsupportedOpCode),
+            };
+
+            When(Method(mockControlPointCharacteristic, getValue)).Return({ftmsStartResumeOpCode});
+            When(Method(mockEEPROMService, getBleServiceFlag)).AlwaysReturn({BleServiceFlag::CscService});
+
+            controlPointCallback.onWrite(&mockControlPointCharacteristic.get(), mockConnectionInfo.get());
+
+            Verify(Method(mockControlPointCharacteristic, getValue)).Once();
+            Verify(Method(mockControlPointCharacteristic, indicate)).Once();
+            Verify(OverloadedMethod(mockControlPointCharacteristic, setValue, void(const std::array<unsigned char, 3U>))
+                       .Using(Eq(unsupportedOperationResponse)))
                 .Once();
         }
     }
@@ -510,9 +629,9 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
             const auto expectedSprocketRadius = 0.01F;
 
             const auto flywheelInertia = std::bit_cast<unsigned int>(expectedFlywheelInertia);
-            const auto magicNumber = roundf(expectedMagicNumber * ISettingsBleService::magicNumberScale);
+            const auto magicNumber = std::roundf(expectedMagicNumber * ISettingsBleService::magicNumberScale);
             const auto mToCm = 100.0F;
-            const auto sprocketRadius = static_cast<unsigned short>(roundf(expectedSprocketRadius * ISettingsBleService::sprocketRadiusScale * mToCm));
+            const auto sprocketRadius = static_cast<unsigned short>(std::roundf(expectedSprocketRadius * ISettingsBleService::sprocketRadiusScale * mToCm));
 
             const NimBLEAttValue payload = {
                 std::to_underlying(SettingsOpCodes::SetMachineSettings),
@@ -771,12 +890,12 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
             };
 
             constexpr auto expectedGoodnessOfFitThreshold = 0.968627453F;
-            const auto dragFactorLowerThreshold = static_cast<unsigned short>(roundf(RowerProfile::Defaults::lowerDragFactorThreshold * ISettingsBleService::dragFactorThresholdScale));
-            const auto dragFactorUpperThreshold = static_cast<unsigned short>(roundf(RowerProfile::Defaults::upperDragFactorThreshold * ISettingsBleService::dragFactorThresholdScale));
+            const auto dragFactorLowerThreshold = static_cast<unsigned short>(std::roundf(RowerProfile::Defaults::lowerDragFactorThreshold * ISettingsBleService::dragFactorThresholdScale));
+            const auto dragFactorUpperThreshold = static_cast<unsigned short>(std::roundf(RowerProfile::Defaults::upperDragFactorThreshold * ISettingsBleService::dragFactorThresholdScale));
 
             const NimBLEAttValue payload = {
                 std::to_underlying(SettingsOpCodes::SetDragFactorSettings),
-                static_cast<unsigned char>(roundf(expectedGoodnessOfFitThreshold * ISettingsBleService::goodnessOfFitThresholdScale)),
+                static_cast<unsigned char>(std::roundf(expectedGoodnessOfFitThreshold * ISettingsBleService::goodnessOfFitThresholdScale)),
                 static_cast<unsigned char>(RowerProfile::Defaults::maxDragFactorRecoveryPeriod / ISettingsBleService::dragFactorRecoveryPeriodScale),
                 static_cast<unsigned char>(dragFactorLowerThreshold),
                 static_cast<unsigned char>(dragFactorLowerThreshold >> 8),
@@ -916,9 +1035,9 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
             const auto impulseAndDetection = (std::to_underlying(RowerProfile::Defaults::strokeDetectionType) & 0x03) |
                                              ((RowerProfile::Defaults::impulseDataArrayLength & 0x1F) << 2U) |
                                              (static_cast<unsigned char>(std::is_same_v<Configurations::precision, double>) << 7U);
-            const auto poweredTorque = static_cast<short>(roundf(RowerProfile::Defaults::minimumPoweredTorque * ISettingsBleService::poweredTorqueScale));
-            const auto dragTorque = static_cast<short>(roundf(RowerProfile::Defaults::minimumDragTorque * ISettingsBleService::dragTorqueScale));
-            const auto recoverySlope = static_cast<short>(roundf(RowerProfile::Defaults::minimumRecoverySlope * ISettingsBleService::recoverySlopeScale));
+            const auto poweredTorque = static_cast<short>(std::roundf(RowerProfile::Defaults::minimumPoweredTorque * ISettingsBleService::poweredTorqueScale));
+            const auto dragTorque = static_cast<short>(std::roundf(RowerProfile::Defaults::minimumDragTorque * ISettingsBleService::dragTorqueScale));
+            const auto recoverySlope = static_cast<short>(std::roundf(RowerProfile::Defaults::minimumRecoverySlope * ISettingsBleService::recoverySlopeScale));
             const auto strokeTimes = (RowerProfile::Defaults::minimumRecoveryTime / ISettingsBleService::minimumStrokeTimesScale) | ((RowerProfile::Defaults::minimumDriveTime / ISettingsBleService::minimumStrokeTimesScale) << 12U);
 
             const NimBLEAttValue payload = {
@@ -995,4 +1114,3 @@ TEST_CASE("ControlPointCallbacks onWrite method should", "[callbacks]")
 #endif
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)

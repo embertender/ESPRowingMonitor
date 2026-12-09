@@ -4,6 +4,9 @@
 #include <string_view>
 #include <utility>
 
+#include "soc/gpio_num.h"
+#include "soc/soc_caps.h"
+
 #if defined(UNIT_TEST)
     #include "../../test/unit/include/test.settings.h"
 #elif USE_CUSTOM_SETTINGS == true
@@ -41,7 +44,17 @@ consteval std::array<char, 8> getCompileDate()
 
     const char zeroChar = 48;
     const char spaceChar = 32;
-    return {year[0], year[1], year[2], year[3], month[0], month[1], day[0] == spaceChar ? zeroChar : day[0], day[1]};
+
+    return {
+        year.at(0),
+        year.at(1),
+        year.at(2),
+        year.at(3),
+        month.at(0),
+        month.at(1),
+        day.at(0) == spaceChar ? zeroChar : day.at(0),
+        day.at(1),
+    };
 }
 
 consteval std::string_view extractClassName(const std::string_view className)
@@ -105,6 +118,12 @@ consteval std::string_view getHardwareRevision()
 // NOLINTNEXTLINE(bugprone-reserved-identifier)
 #define __CLASS_NAME__ extractClassName(__PRETTY_FUNCTION__)
 
+#if defined(SOC_RMT_SUPPORT_DMA)
+    #define RMT_DMA_SUPPORTED true
+#else
+    #define RMT_DMA_SUPPORTED false
+#endif
+
 #if !defined(ENABLE_RUNTIME_SETTINGS)
     #define ENABLE_RUNTIME_SETTINGS false
 #endif
@@ -146,7 +165,7 @@ consteval std::string_view getHardwareRevision()
 #endif
 
 #if !defined(RGB_LED_COLOR_CHANNEL_ORDER)
-    #define RGB_LED_COLOR_CHANNEL_ORDER RGB
+    #define RGB_LED_COLOR_CHANNEL_ORDER EOrder::RGB
 #endif
 
 #if !defined(BATTERY_PIN_NUMBER)

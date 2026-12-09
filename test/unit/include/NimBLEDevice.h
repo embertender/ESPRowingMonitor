@@ -1,8 +1,14 @@
 // NOLINTBEGIN
+// IWYU pragma: no_include <format>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <iterator>
 #include <span>
 #include <string>
 #include <vector>
@@ -198,7 +204,9 @@ public:
 
     virtual NimBLEAttValue getValue() = 0;
 
+    virtual void setValue(const unsigned int s) = 0;
     virtual void setValue(const unsigned short s) = 0;
+    virtual void setValue(const unsigned char s) = 0;
     virtual void setValue(const unsigned char *data, size_t length) = 0;
     virtual void setValue(const std::string s) = 0;
     virtual void setValue(const std::span<const std::byte> s) = 0;
@@ -236,7 +244,6 @@ public:
     virtual NimBLECharacteristic *createCharacteristic(const unsigned short uuid, unsigned int properties) = 0;
     virtual NimBLECharacteristic *createCharacteristic(const std::string uuid, unsigned int properties) = 0;
     virtual NimBLEServer *getServer() = 0;
-    virtual bool start() = 0;
 };
 extern fakeit::Mock<NimBLEService> mockNimBLEService;
 

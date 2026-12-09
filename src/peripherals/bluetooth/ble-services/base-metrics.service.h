@@ -1,14 +1,15 @@
 #pragma once
 
-#include "NimBLEDevice.h"
-
-#include "../../../utils/EEPROM/EEPROM.service.interface.h"
-#include "../../../utils/enums.h"
 #include "../ble-metrics.model.h"
-#include "../bluetooth.controller.interface.h"
 #include "../callbacks/control-point.callbacks.h"
 #include "../callbacks/subscription-manager.callbacks.h"
 #include "./base-metrics.service.interface.h"
+
+class IEEPROMService;
+class ISettingsBleService;
+class NimBLECharacteristic;
+class NimBLEServer;
+class NimBLEService;
 
 class BaseMetricsBleService final : public IBaseMetricsBleService
 {
@@ -21,6 +22,8 @@ class BaseMetricsBleService final : public IBaseMetricsBleService
 
         BleMetricsModel::BleMetricsData data = {};
     } parameters;
+
+    NimBLECharacteristic *statusCharacteristic = nullptr;
 
     NimBLEService *setupCscServices(NimBLEServer *server);
     NimBLEService *setupPscServices(NimBLEServer *server);
@@ -39,5 +42,5 @@ public:
 
     void broadcastBaseMetrics(const BleMetricsModel::BleMetricsData &data) override;
 
-    [[nodiscard]] const vector<unsigned char> &getClientIds() const override;
+    [[nodiscard]] const std::vector<unsigned char> &getClientIds() const override;
 };

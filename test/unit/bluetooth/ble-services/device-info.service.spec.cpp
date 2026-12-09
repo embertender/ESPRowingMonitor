@@ -1,4 +1,3 @@
-// NOLINTBEGIN(readability-magic-numbers, modernize-type-traits)
 #include <string>
 
 #include "catch2/catch_test_macros.hpp"
@@ -7,8 +6,8 @@
 #include "../../include/NimBLEDevice.h"
 
 #include "../../../../src/peripherals/bluetooth/ble-services/device-info.service.h"
+#include "../../../../src/peripherals/bluetooth/ble.enums.h"
 #include "../../../../src/utils/configuration.h"
-#include "../../../../src/utils/enums.h"
 
 using namespace fakeit;
 
@@ -111,4 +110,3 @@ TEST_CASE("DeviceInfoBleService", "[ble-service]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, modernize-type-traits)

@@ -1,4 +1,3 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)
 #include <string>
 
 #include "catch2/catch_test_macros.hpp"
@@ -10,8 +9,7 @@
 #include "../../include/NimBLEDevice.h"
 
 #include "../../../../src/peripherals/bluetooth/ble-services/ota.service.h"
-#include "../../../../src/utils/configuration.h"
-#include "../../../../src/utils/enums.h"
+#include "../../../../src/peripherals/bluetooth/ble.enums.h"
 #include "../../../../src/utils/ota-updater/ota-updater.service.interface.h"
 
 using namespace fakeit;
@@ -92,4 +90,3 @@ TEST_CASE("OtaBleService", "[ble-service]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)

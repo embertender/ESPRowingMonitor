@@ -1,5 +1,7 @@
+// IWYU pragma: no_include <format>
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 #include "../configuration.h"

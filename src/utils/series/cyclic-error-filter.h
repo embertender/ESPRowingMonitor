@@ -1,8 +1,8 @@
+// IWYU pragma: no_include <format>
 #pragma once
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <vector>
 
 #include "../configuration.h"

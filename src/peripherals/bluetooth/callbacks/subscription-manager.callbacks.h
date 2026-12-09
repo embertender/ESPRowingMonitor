@@ -1,11 +1,9 @@
+// IWYU pragma: no_include <format>
 #pragma once
 
 #include <vector>
 
 #include "NimBLEDevice.h"
-
-#include "../../../utils/configuration.h"
-#include "../ble-services/extended-metrics.service.interface.h"
 
 class SubscriptionManagerCallbacks final : public NimBLECharacteristicCallbacks
 {
@@ -16,5 +14,5 @@ public:
 
     void onSubscribe(NimBLECharacteristic *pCharacteristic, NimBLEConnInfo &connInfo, unsigned short subValue) override;
 
-    [[nodiscard]] const vector<unsigned char> &getClientIds() const;
+    [[nodiscard]] const std::vector<unsigned char> &getClientIds() const;
 };

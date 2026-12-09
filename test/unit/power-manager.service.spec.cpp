@@ -1,12 +1,16 @@
-// NOLINTBEGIN(readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, clang-analyzer-cplusplus.NewDeleteLeaks, clang-analyzer-cplusplus.NewDelete)
+// IWYU pragma: no_include <string>
 #include <cmath>
 
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
 
+#include "soc/gpio_num.h"
+
 #include "./include/Arduino.h"
 
+#include "../../src/peripherals/led/led.service.interface.h"
 #include "../../src/utils/configuration.h"
+#include "../../src/utils/enums.h"
 #include "../../src/utils/power-manager/power-manager.service.h"
 
 using namespace fakeit;
@@ -15,7 +19,13 @@ TEST_CASE("PowerManagerService", "[utils]")
 {
     mockArduino.Reset();
 
-    PowerManagerService powerManager;
+    Mock<ILedService> mockLedService;
+    Fake(Method(mockLedService, setColor));
+    When(Method(mockLedService, getColor)).AlwaysReturn(LedColor::Black);
+    Fake(Method(mockLedService, refresh));
+    Fake(Method(mockLedService, clear));
+
+    PowerManagerService powerManager(mockLedService.get());
     const auto analogVoltage = static_cast<unsigned int>(std::round((Configurations::batteryVoltageMax - 0.1) * 1000));
 
     When(Method(mockArduino, analogReadMilliVolts)).AlwaysReturn(analogVoltage);
@@ -60,7 +70,7 @@ TEST_CASE("PowerManagerService", "[utils]")
 
         mockArduino.Reset();
         mockSerial.Reset();
-        mockFastLED.Reset();
+        Fake(Method(mockLedService, clear));
         When(Method(mockArduino, digitalRead)).Return(wakeupPinState);
         Fake(Method(mockArduino, pinMode));
         Fake(Method(mockArduino, digitalWrite));
@@ -70,7 +80,6 @@ TEST_CASE("PowerManagerService", "[utils]")
         Fake(Method(mockArduino, rtc_gpio_pullup_en));
         Fake(Method(mockArduino, esp_deep_sleep_start));
         Fake(Method(mockSerial, flush));
-        Fake(Method(mockFastLED, clear));
 
         powerManager.goToSleep();
 
@@ -89,7 +98,7 @@ TEST_CASE("PowerManagerService", "[utils]")
 
         SECTION("start deep sleep mode")
         {
-            Verify(Method(mockFastLED, clear).Using(true)).Once();
+            Verify(Method(mockLedService, clear)).Once();
             Verify(Method(mockSerial, flush)).Once();
             Verify(Method(mockArduino, esp_deep_sleep_start)).Once();
         }
@@ -130,4 +139,3 @@ TEST_CASE("PowerManagerService", "[utils]")
         }
     }
 }
-// NOLINTEND(readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, clang-analyzer-cplusplus.NewDeleteLeaks, clang-analyzer-cplusplus.NewDelete)

@@ -1,13 +1,20 @@
 #include <array>
+#include <climits>
+#include <cmath>
 #include <utility>
 
-#include "esp_err.h"
-
+#include "Arduino.h"
 #include "ArduinoLog.h"
+#include "NimBLEDevice.h"
 
-#include "../ble-metrics.model.h"
 #include "./base-metrics.service.h"
-#include "./settings.service.interface.h"
+
+#include "../../../utils/enums.h"
+#include "../../../utils/macros.h"
+#include "../ble-metrics.model.h"
+#include "../ble.enums.h"
+#include "../callbacks/control-point.callbacks.h"
+#include "../callbacks/subscription-manager.callbacks.h"
 
 using std::array;
 
@@ -19,7 +26,7 @@ BaseMetricsBleService::BaseMetricsBleService(ISettingsBleService &_settingsBleSe
     };
 }
 
-NimBLEService *BaseMetricsBleService::setup(NimBLEServer *server, const BleServiceFlag bleServiceFlag)
+NimBLEService *BaseMetricsBleService::setup(NimBLEServer *const server, const BleServiceFlag bleServiceFlag)
 {
 
     switch (bleServiceFlag)
@@ -47,6 +54,13 @@ void BaseMetricsBleService::broadcastBaseMetrics(const BleMetricsModel::BleMetri
 {
     ASSERT_SETUP_CALLED(parameters.characteristic);
 
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+    if (statusCharacteristic != nullptr && statusCharacteristic->getValue()[0] == FTMSSensorBleFlags::ftmsStatusStopped && data.distance > 0.0)
+    {
+        statusCharacteristic->setValue(FTMSSensorBleFlags::ftmsStatusStarted);
+        statusCharacteristic->notify();
+    }
+
     parameters.data = data;
 
     const auto coreStackSize = 2'528U;
@@ -61,7 +75,7 @@ void BaseMetricsBleService::broadcastBaseMetrics(const BleMetricsModel::BleMetri
         0);
 }
 
-const vector<unsigned char> &BaseMetricsBleService::getClientIds() const
+const std::vector<unsigned char> &BaseMetricsBleService::getClientIds() const
 {
     return connectionManager.getClientIds();
 }
@@ -190,7 +204,7 @@ NimBLEService *BaseMetricsBleService::setupCscServices(NimBLEServer *const serve
 {
     Log.infoln("Setting up Cycling Speed and Cadence Profile");
 
-    auto *cscService = server->createService(CSCSensorBleFlags::cyclingSpeedCadenceSvcUuid);
+    auto *const cscService = server->createService(CSCSensorBleFlags::cyclingSpeedCadenceSvcUuid);
     parameters.characteristic = cscService->createCharacteristic(CSCSensorBleFlags::cscMeasurementUuid, NIMBLE_PROPERTY::NOTIFY);
     parameters.characteristic->setCallbacks(&connectionManager);
 
@@ -210,7 +224,7 @@ NimBLEService *BaseMetricsBleService::setupCscServices(NimBLEServer *const serve
 NimBLEService *BaseMetricsBleService::setupPscServices(NimBLEServer *const server)
 {
     Log.infoln("Setting up Cycling Power Profile");
-    auto *pscService = server->createService(PSCSensorBleFlags::cyclingPowerSvcUuid);
+    auto *const pscService = server->createService(PSCSensorBleFlags::cyclingPowerSvcUuid);
     parameters.characteristic = pscService->createCharacteristic(PSCSensorBleFlags::pscMeasurementUuid, NIMBLE_PROPERTY::NOTIFY);
     parameters.characteristic->setCallbacks(&connectionManager);
 
@@ -231,15 +245,23 @@ NimBLEService *BaseMetricsBleService::setupFtmsServices(NimBLEServer *const serv
 {
     Log.infoln("Setting up Fitness Machine Profile");
 
-    auto *ftmsService = server->createService(FTMSSensorBleFlags::ftmsSvcUuid);
+    auto *const ftmsService = server->createService(FTMSSensorBleFlags::ftmsSvcUuid);
     parameters.characteristic = ftmsService->createCharacteristic(FTMSSensorBleFlags::rowerDataUuid, NIMBLE_PROPERTY::NOTIFY);
     parameters.characteristic->setCallbacks(&connectionManager);
 
     ftmsService->createCharacteristic(FTMSSensorBleFlags::ftmsControlPointUuid, NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::INDICATE)->setCallbacks(&controlPointCallbacks);
 
+    statusCharacteristic = ftmsService->createCharacteristic(FTMSSensorBleFlags::ftmsStatusUuid, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
+    statusCharacteristic->setValue(FTMSSensorBleFlags::ftmsStatusStopped);
+    const array<unsigned char, 8U> featuresValue = {
+        static_cast<unsigned char>(FTMSSensorBleFlags::ftmsFeaturesFlag),
+        static_cast<unsigned char>(FTMSSensorBleFlags::ftmsFeaturesFlag >> 8U),
+        static_cast<unsigned char>(FTMSSensorBleFlags::ftmsFeaturesFlag >> 16U),
+        static_cast<unsigned char>(FTMSSensorBleFlags::ftmsFeaturesFlag >> 24U),
+    };
     ftmsService
         ->createCharacteristic(FTMSSensorBleFlags::ftmsFeaturesUuid, NIMBLE_PROPERTY::READ)
-        ->setValue(FTMSSensorBleFlags::ftmsFeaturesFlag);
+        ->setValue(featuresValue);
 
     return ftmsService;
 }

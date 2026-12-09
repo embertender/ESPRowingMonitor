@@ -1,8 +1,8 @@
 #pragma once
 
-#include "NimBLEDevice.h"
-
 #include "./battery.service.interface.h"
+
+class NimBLECharacteristic;
 
 class BatteryBleService final : public IBatteryBleService
 {

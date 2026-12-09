@@ -1,20 +1,24 @@
 #pragma once
 
 #include <climits>
-#include <string>
+
+#include "soc/gpio_num.h"
 
 #include "Arduino.h"
 #include "ArduinoLog.h"
-#include "FastLED.h"
 
+#include "../peripherals/bluetooth/ble.enums.h"
+#include "./enums.h"
 #include "./macros.h"
 #include "./settings.model.h"
 
-using std::string;
-
 class Configurations
 {
+    static constexpr std::array<char, 8> firmwareDateData = getCompileDate();
+
 public:
+    Configurations() = delete;
+
     using precision = PRECISION;
 
     static constexpr unsigned char maxConnectionCount = 2;
@@ -35,12 +39,11 @@ public:
 
     static constexpr bool addBleServiceStringToName = ADD_BLE_SERVICE_TO_DEVICE_NAME;
     static constexpr bool enableSerialInDeviceName = ADD_SERIAL_TO_DEVICE_NAME;
-    inline static const string deviceName = TOSTRING(DEVICE_NAME);
-    inline static const string modelNumber = TOSTRING(MODEL_NUMBER);
-    // NOLINTNEXTLINE(readability-redundant-string-init)
-    inline static const string serialNumber = SERIAL_NUMBER;
-    inline static const string firmwareVersion = string(getCompileDate().data(), getCompileDate().size());
-    inline static const string hardwareRevision = string(getHardwareRevision());
+    static constexpr std::string_view deviceName = TOSTRING(DEVICE_NAME);
+    static constexpr std::string_view modelNumber = TOSTRING(MODEL_NUMBER);
+    static constexpr std::string_view serialNumber = SERIAL_NUMBER;
+    static constexpr std::string_view firmwareVersion{firmwareDateData.data(), firmwareDateData.size()};
+    static constexpr std::string_view hardwareRevision = getHardwareRevision();
 
     // Hardware settings
     static constexpr BaudRates baudRate = BAUD_RATE;
@@ -54,10 +57,10 @@ public:
 
     static constexpr unsigned short ledBlinkFrequency = LED_BLINK_FREQUENCY;
     static constexpr gpio_num_t ledPin = static_cast<gpio_num_t>(LED_PIN);
-    // NOLINTBEGIN(bugprone-branch-clone,readability-simplify-boolean-expr)
+    // NOLINTNEXTLINE(bugprone-branch-clone,readability-simplify-boolean-expr)
     static constexpr bool isRgb = ledPin == GPIO_NUM_NC ? false : IS_RGB;
-    // NOLINTEND(bugprone-branch-clone,readability-simplify-boolean-expr)
     static constexpr EOrder ledColorChannelOrder = RGB_LED_COLOR_CHANNEL_ORDER;
+    static constexpr bool rmtDMAsupported = RMT_DMA_SUPPORTED;
 
     // Device power management settings
     static constexpr gpio_num_t batteryPinNumber = BATTERY_PIN_NUMBER;

@@ -1,11 +1,13 @@
+// IWYU pragma: no_include <format>
 #pragma once
 
 #include <vector>
 
-#include "NimBLEDevice.h"
-
+#include "../../../utils/configuration.h"
 #include "../callbacks/subscription-manager.callbacks.h"
 #include "./extended-metrics.service.interface.h"
+
+class NimBLECharacteristic;
 
 using std::vector;
 

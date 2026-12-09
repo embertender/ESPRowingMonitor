@@ -1,12 +1,11 @@
-// NOLINTBEGIN(readability-magic-numbers, cppcoreguidelines-avoid-do-while)
+// IWYU pragma: no_include <string>
+// IWYU pragma: no_include <vector>
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
 
 #include "../include/NimBLEDevice.h"
 
-#include "../../../src/peripherals/bluetooth/ble-services/extended-metrics.service.interface.h"
 #include "../../../src/peripherals/bluetooth/callbacks/subscription-manager.callbacks.h"
-#include "../../../src/utils/enums.h"
 
 using namespace fakeit;
 
@@ -33,4 +32,3 @@ TEST_CASE("SubscriptionManagerCallbacks onSubscribed method", "[callbacks]")
         REQUIRE(chunkedNotifyMetricCallback.getClientIds().empty());
     }
 }
-// NOLINTEND(readability-magic-numbers, cppcoreguidelines-avoid-do-while)

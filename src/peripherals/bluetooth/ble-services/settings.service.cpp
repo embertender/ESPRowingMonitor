@@ -1,13 +1,23 @@
 #include <array>
 #include <bit>
+#include <cmath>
+#include <string>
+#include <type_traits>
 #include <utility>
 
 #include "ArduinoLog.h"
+#include "NimBLEDevice.h"
 
-#include "../../../utils/configuration.h"
-#include "../../../utils/enums.h"
-#include "../ble-metrics.model.h"
 #include "./settings.service.h"
+
+#include "../../../utils/EEPROM/EEPROM.service.interface.h"
+#include "../../../utils/configuration.h"
+#include "../../../utils/settings.model.h"
+#include "../../sd-card/sd-card.service.interface.h"
+#include "../ble-metrics.model.h"
+#include "../ble.enums.h"
+#include "../callbacks/control-point.callbacks.h"
+#include "./settings.service.interface.h"
 
 SettingsBleService::SettingsBleService(ISdCardService &_sdCardService, IEEPROMService &_eepromService)
     : sdCardService(_sdCardService),
@@ -19,14 +29,14 @@ SettingsBleService::SettingsBleService(ISdCardService &_sdCardService, IEEPROMSe
 NimBLEService *SettingsBleService::setup(NimBLEServer *const server)
 {
     Log.traceln("Setting up Settings Service");
-    auto *settingsService = server->createService(CommonBleFlags::settingsServiceUuid);
-    settingsCharacteristic = settingsService->createCharacteristic(CommonBleFlags::settingsUuid, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ);
-    strokeSettingsCharacteristic = settingsService->createCharacteristic(CommonBleFlags::strokeDetectionSettingsUuid, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ);
+    auto *const settingsService = server->createService(std::string{CommonBleFlags::settingsServiceUuid});
+    settingsCharacteristic = settingsService->createCharacteristic(std::string{CommonBleFlags::settingsUuid}, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ);
+    strokeSettingsCharacteristic = settingsService->createCharacteristic(std::string{CommonBleFlags::strokeDetectionSettingsUuid}, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ);
 
     settingsCharacteristic->setValue(getSettings());
     strokeSettingsCharacteristic->setValue(getStrokeDetectionSettings());
 
-    settingsService->createCharacteristic(CommonBleFlags::settingsControlPointUuid, WRITE_NR | NIMBLE_PROPERTY::INDICATE)->setCallbacks(&callbacks);
+    settingsService->createCharacteristic(std::string{CommonBleFlags::settingsControlPointUuid}, WRITE_NR | NIMBLE_PROPERTY::INDICATE)->setCallbacks(&callbacks);
 
     return settingsService;
 }

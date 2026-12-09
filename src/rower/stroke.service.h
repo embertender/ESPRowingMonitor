@@ -1,13 +1,25 @@
 #pragma once
 
+#include <algorithm>
+#include <vector>
+
+#include "Arduino.h"
+
 #include "../utils/configuration.h"
+#include "../utils/enums.h"
+#include "../utils/macros.h"
 #include "../utils/series/cyclic-error-filter.h"
 #include "../utils/series/ols-linear-series.h"
 #include "../utils/series/ts-linear-series.h"
 #include "../utils/series/ts-quadratic-series.h"
 #include "../utils/series/weighted-average-series.h"
-#include "./stroke.model.h"
+#include "../utils/settings.model.h"
 #include "./stroke.service.interface.h"
+
+namespace RowingDataModels
+{
+    struct FlywheelData;
+}
 
 class StrokeService final : public IStrokeService
 {
@@ -87,6 +99,14 @@ class StrokeService final : public IStrokeService
     void recoveryStart();
     void recoveryUpdate();
     void recoveryEnd();
+
+    void updateStrokeState(RowingDataModels::FlywheelData data);
+    void updatePhysics();
+
+    void applyImpulse();
+    void processDrive();
+    void processRecovery();
+    void processStopped();
 
     void logNewStrokeData() const;
 

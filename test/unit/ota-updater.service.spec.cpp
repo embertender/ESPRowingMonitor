@@ -1,10 +1,17 @@
-// NOLINTBEGIN(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)
-#include <ranges>
+// IWYU pragma: no_include <format>
+// IWYU pragma: no_include <string>
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <initializer_list>
+#include <iterator>
 #include <span>
 #include <utility>
 #include <vector>
 
 #include "catch2/catch_test_macros.hpp"
+#include "catch2/catch_tostring.hpp"
+#include "catch2/matchers/catch_matchers.hpp"
 #include "catch2/matchers/catch_matchers_container_properties.hpp"
 #include "catch2/matchers/catch_matchers_string.hpp"
 #include "catch2/matchers/catch_matchers_vector.hpp"
@@ -16,6 +23,7 @@
 
 #include "./include/globals.h"
 
+#include "../../src/peripherals/bluetooth/ble.enums.h"
 #include "../../src/utils/ota-updater/ota-updater.service.h"
 
 using namespace fakeit;
@@ -585,4 +593,3 @@ TEST_CASE("OtaUpdaterService", "[ota]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, readability-function-cognitive-complexity, cppcoreguidelines-avoid-do-while, modernize-type-traits)

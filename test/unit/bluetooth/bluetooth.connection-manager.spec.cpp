@@ -1,10 +1,9 @@
-// NOLINTBEGIN(readability-magic-numbers, cppcoreguidelines-avoid-do-while)
+// IWYU pragma: no_include <string>
 #include "catch2/catch_test_macros.hpp"
 #include "fakeit.hpp"
 
 #include "../include/NimBLEDevice.h"
 
-#include "../../../src/peripherals/bluetooth/ble-services/base-metrics.service.interface.h"
 #include "../../../src/peripherals/bluetooth/callbacks/connection-manager.callbacks.h"
 
 using namespace fakeit;
@@ -64,4 +63,3 @@ TEST_CASE("ConnectionManagerCallbacks", "[callbacks]")
         }
     }
 }
-// NOLINTEND(readability-magic-numbers, cppcoreguidelines-avoid-do-while)
