@@ -39,8 +39,14 @@ if not os.path.isdir(led_strip_dir):
     temp_led_strip = os.path.join(temp_dir, "led_strip")
     shutil.move(temp_led_strip, led_strip_dir)
     
-    # Remove temporary directory
-    shutil.rmtree(temp_dir)
+    # Remove temporary directory (git marks pack files read-only, which Windows refuses to delete)
+    import stat
+
+    def _clear_readonly_and_retry(func, path, _exc_info):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+
+    shutil.rmtree(temp_dir, onerror=_clear_readonly_and_retry)
     
     # Extract version from idf_component.yml
     component_yml_path = os.path.join(led_strip_dir, "idf_component.yml")
